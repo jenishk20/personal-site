@@ -1,0 +1,210 @@
+---
+title: "The prompt ladder: what each ingredient is worth"
+description: Part 3 of Post-Training 101. The same 7B model, one prompt ingredient added at a time, a test for whether each small step is real, and what a repetition penalty does to the model's scores.
+date: 2026-12-09
+tag: post-training
+series: post-training-101
+part: 3
+draft: false
+---
+
+import IntervalChart from '../../components/series/IntervalChart.astro';
+import RecordExplorer from '../../components/series/RecordExplorer.astro';
+
+export const fixedByExamples = [
+    {
+        id: 916,
+        label: 'fixed',
+        tone: 'ok',
+        summary: "The hint says 'italian'. The example values show how the column is really written.",
+        fields: [
+            { name: 'Question', value: 'Please list the surnames of all the Italian drivers.' },
+            { name: 'Hint', value: "Italian refers to nationality = 'italian'" },
+            { name: 'What example values add', value: "nationality TEXT, -- nationality of drivers | examples: 'British', 'German'", code: 'text' },
+            { name: 'Before (descriptions)', value: "SELECT surname FROM drivers WHERE nationality = 'italian';", code: 'sql' },
+            { name: 'Result', value: 'No rows. Wrong.' },
+            { name: 'After (example values)', value: "SELECT surname FROM drivers WHERE nationality = 'Italian';", code: 'sql' },
+            { name: 'Result', value: '97 rows. Correct.' },
+        ],
+    },
+    {
+        id: 964,
+        label: 'fixed',
+        tone: 'ok',
+        summary: "The hint says 'America'. The examples show nationalities are adjectives.",
+        fields: [
+            { name: 'Question', value: 'List out the code for drivers who have nationality in America.' },
+            { name: 'Hint', value: "nationality = 'America'" },
+            { name: 'What example values add', value: "nationality TEXT, -- nationality of drivers | examples: 'British', 'German'", code: 'text' },
+            { name: 'Before (descriptions)', value: "SELECT code FROM drivers WHERE nationality = 'America';", code: 'sql' },
+            { name: 'Result', value: 'No rows. Wrong.' },
+            { name: 'After (example values)', value: "SELECT code FROM drivers WHERE nationality = 'American';", code: 'sql' },
+            { name: 'Result', value: '157 rows. Correct.' },
+        ],
+    },
+];
+
+export const brokenByMatches = [
+    {
+        id: 375,
+        label: 'broke',
+        tone: 'bad',
+        summary: "\"List down\" matches a card face called 'Down', and the model filters on it.",
+        fields: [
+            { name: 'Question', value: 'List down all the card IDs with converted mana cost of 0.' },
+            { name: 'What matched values add', value: "Values in the database that appear in the question:\n  cards.faceName = 'Down'", code: 'text' },
+            { name: 'Before (example values)', value: 'SELECT id FROM cards WHERE convertedManaCost = 0;', code: 'sql' },
+            { name: 'Result', value: 'Correct.' },
+            { name: 'After (matched values)', value: "SELECT id FROM cards WHERE convertedManaCost = 0 AND faceName = 'Down';", code: 'sql' },
+            { name: 'Result', value: 'Wrong: it keeps only cards with a face named Down.' },
+        ],
+    },
+];
+
+Part 2 gave the model the bare minimum: the schema, the question and BIRD's hint. This part keeps the model fixed and changes only the prompt, adding one ingredient at a time, to see what each one is worth.
+
+The model is Qwen2.5-Coder-7B-Instruct, with the base model alongside. Everything else is as before: all 1,534 BIRD dev questions, one try each, with the randomness turned off.
+
+## The ladder
+
+Each rung keeps everything from the rung below and adds one thing. All of it comes from BIRD's own files or from the database itself.
+
+| Rung | Adds |
+|---|---|
+| p0 | The schema and the question |
+| p1 | BIRD's evidence hint (Part 2 stopped here) |
+| p2 | A description of each column, from BIRD's documentation |
+| p3 | Two example values from each column |
+| p4 | Values from the database that appear word for word in the question |
+| p5 | "First think step by step", before the final SQL |
+
+This is how one column of question 5 from Part 1 looks by p3, with its description and example values added as a comment:
+
+```text
+`Virtual` TEXT, -- This field identifies the type of virtual instruction offered by the
+school. ... · F = Exclusively Virtual – The school has no physical building where students
+meet with each other or with teachers, all instruction is virtual. ... | examples: 'P', 'N'
+```
+
+## The results
+
+| Rung | Instruct | Change | Base |
+|---|---|---|---|
+| p0 Schema | 32.4% | | 26.7% |
+| p1 Hint | 49.8% | +17.4 | 38.7% |
+| p2 Descriptions | 50.5% | +0.7 | 39.1% |
+| p3 Example values | **52.5%** | +2.1 | **41.1%** |
+| p4 Matched values | 51.6% | −0.9 | 40.8% |
+| p5 Step by step | 51.3% | −0.3 | — |
+
+The base model has no p5: it is not a chat model, so it writes SQL straight away and cannot be asked to think first.
+
+<IntervalChart
+    title="Qwen2.5-Coder-7B-Instruct, each rung of the ladder"
+    min={25}
+    max={60}
+    rows={[
+        { label: 'p0', note: 'schema', correct: 497, n: 1534 },
+        { label: 'p1', note: '+ hint', correct: 764, n: 1534 },
+        { label: 'p2', note: '+ descriptions', correct: 774, n: 1534 },
+        { label: 'p3', note: '+ example values', correct: 806, n: 1534 },
+        { label: 'p4', note: '+ matched values', correct: 792, n: 1534 },
+        { label: 'p5', note: '+ step by step', correct: 787, n: 1534 },
+    ]}
+    caption="BIRD dev, 1,534 questions."
+/>
+
+After the hint, the steps are small: +0.7, +2.1, −0.9 and −0.3 points. Every one of them is smaller than the ±2.5 points that Part 2 showed any single score can wobble. So which of them are real?
+
+## Is a 2-point step real?
+
+Comparing the two intervals cannot settle it, because it ignores something useful: both runs answered the same 1,534 questions. Most questions come out the same either way, right both times or wrong both times. Those say nothing about the change. Only the questions where the two runs disagree do.
+
+Take p2 to p3, adding example values. Sort every question into four boxes:
+
+| | Right with example values | Wrong with example values |
+|---|---|---|
+| **Right before** | same either way | **42**: example values broke these |
+| **Wrong before** | **74**: example values fixed these | same either way |
+
+Now the coin from Part 2. If example values made no difference, each of those 116 questions would be a coin flip, as likely to land one way as the other, about 58 each way. We got 74 and 42. A fair coin gives a split that lopsided only about 0.4% of the time. That chance is the **p-value**, and the usual line is 5%: below it, call the change real.
+
+Compare descriptions, p1 to p2: 86 fixed and 76 broken. That is 162 flips where a fair coin would give about 81 each way, and 86 against 76 is an ordinary result for a fair coin. Its p-value is 0.48. We cannot tell it from no change at all.
+
+This is **McNemar's test**. To compute the p-value exactly, call the two counts $b$ and $c$. The chance of exactly $i$ heads in $b + c$ fair flips is $\binom{b+c}{i} (1/2)^{b+c}$. Add that up for every split at least as lopsided as the one we saw, and double it to count lopsidedness in either direction:
+
+$$
+p = 2 \sum_{i=0}^{\min(b,\,c)} \binom{b+c}{i} \left(\frac{1}{2}\right)^{b+c}
+$$
+
+Every step of the ladder:
+
+| Step | Fixed | Broke | p | Real? |
+|---|---|---|---|---|
+| p0 → p1, hint | 313 | 46 | less than 0.0001 | yes |
+| p1 → p2, descriptions | 86 | 76 | 0.48 | no |
+| p2 → p3, example values | 74 | 42 | 0.004 | **yes** |
+| p3 → p4, matched values | 67 | 81 | 0.29 | no |
+| p4 → p5, step by step | 135 | 140 | 0.81 | no |
+
+One caution. Testing five steps gives five chances for luck to pass the 5% line. The strict fix is to divide the line by the number of tests, so 1% here, and example values still pass at 0.004. The base model agrees: example values fixed 75 of its questions and broke 45, $p = 0.008$.
+
+So after the hint, **only the example values are clearly worth adding.**
+
+## Why example values help
+
+The model never sees the data, only the schema. Two example values per column show it what the data actually looks like: the capitals, the spelling, the date format.
+
+In Part 2, the hint broke several questions by giving a value in the wrong form, like `'italian'` when the database stores `'Italian'`. Example values fix some of exactly those:
+
+<RecordExplorer title="Questions example values fixed" records={fixedByExamples} />
+
+## Why matched values and step by step don't
+
+Matched values search the database for words in the question. They found something for 1,019 of the 1,534 questions, and some of what they find is coincidence:
+
+<RecordExplorer title="A question matched values broke" records={brokenByMatches} />
+
+Thinking step by step changes many more answers than any other rung, 275 in all, but it fixes about as many as it breaks, so the total does not move.
+
+## The old prompt, and the repetition penalty
+
+Before this series I ran the same model with a different prompt, from my earlier study. It scores **52.8%**: 3 points above p1 ($p = 0.0004$) and level with p3 (129 fixed against 125 broken, $p = 0.85$). But it differs from p1 in several ways at once: the schema exactly as the database stores it (with `not null` and the like), a system message, and different wording. The ladder changes one thing per step for exactly this reason. With several changes at once, there is no telling which one helped.
+
+One setting is left to test. Qwen's own generation settings for this model switch on a **repetition penalty** of 1.1, so anyone who runs it with the defaults gets one. Does it matter?
+
+To see what it does, here is how a model picks each token. At every step it gives each possible next token a raw score $z_i$, called a **logit**. Softmax turns the scores into probabilities:
+
+$$
+p_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+With the randomness turned off, the model simply takes the most likely token. The repetition penalty changes the scores first. For every token that has already appeared, with a penalty $\theta$:
+
+$$
+z_i \leftarrow
+\begin{cases}
+z_i / \theta & \text{if } z_i > 0 \\
+z_i \cdot \theta & \text{if } z_i \le 0
+\end{cases}
+$$
+
+Either way the token's score drops, so a repeat becomes less likely. Say the top token has appeared before:
+
+| Token | Score | Probability | With $\theta = 1.1$ | With $\theta = 1.2$ |
+|---|---|---|---|---|
+| A, appeared before | 4.0 | **58%** | **49%** (score 3.64) | 42% (score 3.33) |
+| B, new | 3.6 | 39% | 47% | **54%** |
+| C, new | 1.0 | 3% | 4% | 4% |
+
+At 1.1 token A barely survives. At 1.2, B wins. And because the penalty moves the scores, not the randomness, it works even with the randomness turned off.
+
+That could be bad news for SQL. A correct query has to reuse the schema's column names, and in Hugging Face's implementation "already appeared" includes everything in the prompt. So the penalty pushes against exactly the tokens a query needs.
+
+In practice it hardly matters here. The old prompt with a penalty of 1.1 scores 52.2%, against 52.8% without: 47 questions fixed and 57 broken, $p = 0.38$. The likely reason is that nearly every column name is already in the schema, so the penalty lowers all of them about equally and the top choice rarely changes.
+
+## What comes next
+
+The best prompt from the ladder is p3: the hint, column descriptions and example values. Part 4 gives that prompt to the frontier models from Part 2, to see whether example values help them as much as they help a 7B.
+
+<small>BIRD is by Jinyang Li and colleagues ([arXiv 2305.03111](https://arxiv.org/abs/2305.03111)) and is shared under CC BY-SA 4.0. The questions, SQL and rows quoted here are from it.</small>
