@@ -171,27 +171,17 @@ Three things stand out.
 
 Start with a coin. Flip it 10 times and get 6 heads, and nobody would say it lands heads 60% of the time. Flip it 1,534 times and the share of heads gets close to the coin's real tendency, but never exactly.
 
-A benchmark works the same way. Each question is one flip: the model gets it right or wrong. Instruct got 764 of 1,534 right, 49.8%. On 1,534 different questions of the same kind, it would have scored a point or two higher or lower. A **95% interval** is the range the model's real skill very likely falls in, here 47.3% to 52.3%. The 95% describes the method: run the experiment on 100 fresh sets of questions, and about 95 of the 100 ranges would contain the real value. The whiskers on the charts above are these intervals.
+A benchmark works the same way. Each question is one flip: the model gets it right or wrong. Instruct got 764 of 1,534 right, 49.8%. Had BIRD written 1,534 different questions of the same kind, it would have scored a point or two higher or lower, just from which questions it happened to get. A **95% interval** is the range the model's real skill very likely falls in, here 47.3% to 52.3%. The whiskers on the charts above are these intervals.
 
-**Where the ±2.5 comes from.** With $n$ flips and a chance $p$ of heads, the share of heads typically wobbles by $\sqrt{p(1-p)/n}$. For $p = 0.5$ and $n = 1{,}534$ that is 1.28 points. About 95% of results land within 1.96 wobbles of the truth, so with $\hat p$ the score:
+**Where the ±2.5 comes from.** It depends on only two things, the score $\hat p$ and the number of questions $n$:
 
 $$
 \hat p \pm 1.96\sqrt{\frac{\hat p(1-\hat p)}{n}} = 49.8\% \pm 2.5
 $$
 
-**Why not stop there?** That formula breaks with few questions, or with scores near 0% or 100%:
+$\hat p(1-\hat p)$ measures how unpredictable each question is: zero for a model that is always right or always wrong, and largest at 50/50. Dividing by $n$ is why more questions give a narrower range, because the luck evens out. The 1.96 makes it a 95% range.
 
-| Result | That formula | Wilson |
-|---|---|---|
-| 1 right out of 10 | −8.6% to 28.6% | 1.8% to 40.4% |
-| 0 right out of 10 | 0% to 0% | 0% to 27.8% |
-| 764 right out of 1,534 | 47.3% to 52.3% | 47.3% to 52.3% |
-
-A score below zero is impossible, and 0 out of 10 does not prove a model can never get one right. The Wilson interval fixes both and gives the same answer in the ordinary case, so it is what every interval in this series uses. With $z = 1.96$ for 95%:
-
-$$
-\frac{\hat p + \dfrac{z^2}{2n} \pm z\sqrt{\dfrac{\hat p(1-\hat p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}}
-$$
+With only a handful of questions this formula can give impossible ranges, like one that dips below 0%, so the series uses a slightly safer version called the Wilson interval. For every full score here, the two give the same answer.
 
 **What it means for the results.** Every score here is good to about ±2.5 points. The 7B with the hint and Beam without it are 0.2 points apart, well inside that, so they are level. The 14 points between Instruct and Beam with the hint are far outside it. Try other scores:
 
