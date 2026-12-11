@@ -35,9 +35,9 @@ export const SERIES: Record<string, Series> = {
         parts: [
             { part: 1, question: 'Understanding the data and the benchmark', maths: 'None yet: the data first' },
             { part: 2, question: 'The starting line: a 7B against the frontier', maths: 'How answers are scored; 95% intervals' },
-            { part: 3, question: 'The prompt ladder: what each ingredient is worth', maths: 'Testing each change for significance (McNemar); softmax and the repetition penalty on logits' },
+            { part: 3, question: 'The prompt ladder: what each ingredient is worth', maths: 'Comparing two runs question by question (McNemar)' },
             { part: 4, question: 'How good are frontier models on the same prompt?', maths: 'Tokens to dollars; cost per correct answer' },
-            { part: 5, question: 'Supervised fine-tuning', maths: 'Cross-entropy loss; LoRA’s low-rank update' },
+            { part: 5, question: 'Supervised fine-tuning', maths: 'Softmax and the cross-entropy loss; LoRA’s low-rank update' },
             { part: 6, question: 'Distilling reasoning from a larger model', maths: 'Rejection sampling; distillation as minimising KL divergence' },
             { part: 7, question: 'More samples, better answers: voting and pass@k', maths: 'Majority-vote probability; pass@k' },
             { part: 8, question: 'Direct Preference Optimization', maths: 'The Bradley-Terry model; deriving the DPO loss' },

@@ -1,6 +1,6 @@
 ---
 title: "The prompt ladder: what each ingredient is worth"
-description: Part 3 of Post-Training 101. The same 7B model, one prompt ingredient added at a time, a test for whether each small step is real, and what a repetition penalty does to the model's scores.
+description: Part 3 of Post-Training 101. The same 7B model, one prompt ingredient added at a time, and a simple test for whether each small step is real.
 date: 2026-12-09
 tag: post-training
 series: post-training-101
@@ -118,36 +118,23 @@ After the hint, the steps are small: +0.7, +2.1, −0.9 and −0.3 points. Every
 
 ## Is a 2-point step real?
 
-Comparing the two intervals cannot settle it, because it ignores something useful: both runs answered the same 1,534 questions. Most questions come out the same either way, right both times or wrong both times. Those say nothing about the change. Only the questions where the two runs disagree do.
+Both prompts answered the same 1,534 questions, so the fair way to compare them is question by question. Most questions come out the same both times, right both times or wrong both times. Those say nothing about the change. Only the questions where the two prompts disagree do.
 
-Take p2 to p3, adding example values. Sort every question into four boxes:
+Take example values, p2 to p3. They fixed 74 questions and broke 42. If example values made no difference, fixes and breaks would come out about even, like heads and tails. 74 against 42 is too lopsided to be luck, so the gain is real.
 
-| | Right with example values | Wrong with example values |
-|---|---|---|
-| **Right before** | same either way | **42**: example values broke these |
-| **Wrong before** | **74**: example values fixed these | same either way |
+Descriptions, p1 to p2, fixed 86 and broke 76. That is close to even, the kind of split luck gives all the time, so we cannot say descriptions help.
 
-Now the coin from Part 2. If example values made no difference, each of those 116 questions would be a coin flip, as likely to land one way as the other, about 58 each way. We got 74 and 42. A fair coin gives a split that lopsided only about 0.4% of the time. That chance is the **p-value**, and the usual line is 5%: below it, call the change real.
+This way of comparing is called McNemar's test. Every step of the ladder:
 
-Compare descriptions, p1 to p2: 86 fixed and 76 broken. That is 162 flips where a fair coin would give about 81 each way, and 86 against 76 is an ordinary result for a fair coin. Its p-value is 0.48. We cannot tell it from no change at all.
+| Step | Fixed | Broke | Real? |
+|---|---|---|---|
+| p0 → p1, hint | 313 | 46 | yes |
+| p1 → p2, descriptions | 86 | 76 | no |
+| p2 → p3, example values | 74 | 42 | **yes** |
+| p3 → p4, matched values | 67 | 81 | no |
+| p4 → p5, step by step | 135 | 140 | no |
 
-This is **McNemar's test**. To compute the p-value exactly, call the two counts $b$ and $c$. The chance of exactly $i$ heads in $b + c$ fair flips is $\binom{b+c}{i} (1/2)^{b+c}$. Add that up for every split at least as lopsided as the one we saw, and double it to count lopsidedness in either direction:
-
-$$
-p = 2 \sum_{i=0}^{\min(b,\,c)} \binom{b+c}{i} \left(\frac{1}{2}\right)^{b+c}
-$$
-
-Every step of the ladder:
-
-| Step | Fixed | Broke | p | Real? |
-|---|---|---|---|---|
-| p0 → p1, hint | 313 | 46 | less than 0.0001 | yes |
-| p1 → p2, descriptions | 86 | 76 | 0.48 | no |
-| p2 → p3, example values | 74 | 42 | 0.004 | **yes** |
-| p3 → p4, matched values | 67 | 81 | 0.29 | no |
-| p4 → p5, step by step | 135 | 140 | 0.81 | no |
-
-One caution. Testing five steps gives five chances for luck to pass the 5% line. The strict fix is to divide the line by the number of tests, so 1% here, and example values still pass at 0.004. The base model agrees: example values fixed 75 of its questions and broke 45, $p = 0.008$.
+The base model agrees: example values fixed 75 of its questions and broke 45.
 
 So after the hint, **only the example values are clearly worth adding.**
 
@@ -167,41 +154,11 @@ Matched values search the database for words in the question. They found somethi
 
 Thinking step by step changes many more answers than any other rung, 275 in all, but it fixes about as many as it breaks, so the total does not move.
 
-## The old prompt, and the repetition penalty
+## The old prompt
 
-Before this series I ran the same model with a different prompt, from my earlier study. It scores **52.8%**: 3 points above p1 ($p = 0.0004$) and level with p3 (129 fixed against 125 broken, $p = 0.85$). But it differs from p1 in several ways at once: the schema exactly as the database stores it (with `not null` and the like), a system message, and different wording. The ladder changes one thing per step for exactly this reason. With several changes at once, there is no telling which one helped.
+Before this series I ran the same model with a different prompt, from my earlier study. It scores **52.8%**, level with p3. But it differs from p1 in several ways at once: the schema exactly as the database stores it, a system message, and different wording. The ladder changes one thing per step for exactly this reason: with several changes at once, there is no telling which one helped.
 
-One setting is left to test. Qwen's own generation settings for this model switch on a **repetition penalty** of 1.1, so anyone who runs it with the defaults gets one. Does it matter?
-
-To see what it does, here is how a model picks each token. At every step it gives each possible next token a raw score $z_i$, called a **logit**. Softmax turns the scores into probabilities:
-
-$$
-p_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
-$$
-
-With the randomness turned off, the model simply takes the most likely token. The repetition penalty changes the scores first. For every token that has already appeared, with a penalty $\theta$:
-
-$$
-z_i \leftarrow
-\begin{cases}
-z_i / \theta & \text{if } z_i > 0 \\
-z_i \cdot \theta & \text{if } z_i \le 0
-\end{cases}
-$$
-
-Either way the token's score drops, so a repeat becomes less likely. Say the top token has appeared before:
-
-| Token | Score | Probability | With $\theta = 1.1$ | With $\theta = 1.2$ |
-|---|---|---|---|---|
-| A, appeared before | 4.0 | **58%** | **49%** (score 3.64) | 42% (score 3.33) |
-| B, new | 3.6 | 39% | 47% | **54%** |
-| C, new | 1.0 | 3% | 4% | 4% |
-
-At 1.1 token A barely survives. At 1.2, B wins. And because the penalty moves the scores, not the randomness, it works even with the randomness turned off.
-
-That could be bad news for SQL. A correct query has to reuse the schema's column names, and in Hugging Face's implementation "already appeared" includes everything in the prompt. So the penalty pushes against exactly the tokens a query needs.
-
-In practice it hardly matters here. The old prompt with a penalty of 1.1 scores 52.2%, against 52.8% without: 47 questions fixed and 57 broken, $p = 0.38$. The likely reason is that nearly every column name is already in the schema, so the penalty lowers all of them about equally and the top choice rarely changes.
+Qwen's default settings also add a repetition penalty, which makes the model less likely to reuse words it has already seen. It made no measurable difference here: 52.2% with it, 52.8% without.
 
 ## What comes next
 
