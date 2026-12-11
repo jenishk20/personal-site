@@ -154,14 +154,8 @@ Matched values search the database for words in the question. They found somethi
 
 Thinking step by step changes many more answers than any other rung, 275 in all, but it fixes about as many as it breaks, so the total does not move.
 
-## The old prompt
-
-Before this series I ran the same model with a different prompt, from my earlier study. It scores **52.8%**, level with p3. But it differs from p1 in several ways at once: the schema exactly as the database stores it, a system message, and different wording. The ladder changes one thing per step for exactly this reason: with several changes at once, there is no telling which one helped.
-
-Qwen's default settings also add a repetition penalty, which makes the model less likely to reuse words it has already seen. It made no measurable difference here: 52.2% with it, 52.8% without.
-
 ## What comes next
 
-The best prompt from the ladder is p3: the hint, column descriptions and example values. Part 4 gives that prompt to the frontier models from Part 2, to see whether example values help them as much as they help a 7B.
+So far the model gets one try per question. Part 4 lets it try each question 8 times, on p1 and on p3. Two questions: how often is at least one of the 8 tries right (pass@8), and does handing in the most common answer (majority vote) beat a single try?
 
 <small>BIRD is by Jinyang Li and colleagues ([arXiv 2305.03111](https://arxiv.org/abs/2305.03111)) and is shared under CC BY-SA 4.0. The questions, SQL and rows quoted here are from it.</small>
