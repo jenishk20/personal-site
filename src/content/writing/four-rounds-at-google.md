@@ -63,11 +63,10 @@ Team match is a strange place to be stuck. There is nothing to prepare for. Ever
 
 In November the recruiter called to close it. I had been removed from team match. There was no specific reason: five months had gone by without a match, and that was the reason.
 
-The call did confirm three things.
+The call did confirm two things.
 
 - **The results stand for 18 months**, for any L3 role at Google. Until about the end of 2027, the four rounds above still count.
 - **The feedback.** Code comprehension, solid. Data structures and algorithms, solid. To improve: debugging and edge cases.
-- **The way back.** As I understand it, a new role would mean committee re-reviewing the packet I already have, probably with one extra round, an AI fluency interview. Not a full loop. But a role, or a manager, has to come first.
 
 ## The part that is mine
 
@@ -78,6 +77,8 @@ It did not cost me the loop. I passed. But it is the one concrete thing anyone a
 ## Not closed, not open
 
 So this is where it stands: a yes from Google with no team attached, on a clock that runs out at the end of 2027.
+
+Of every loop in my log, this is the one that hurts the most. I have prepared algorithms for five straight years, since the start of my undergrad, and Google has been the dream the whole way. I cleared every round and the committee. I did not fail this loop. I was just unlucky.
 
 I have sat seven other full-time loops, and none of them ended in an offer. This was the eighth. It got further than any of them, and it ended without one too.
 
