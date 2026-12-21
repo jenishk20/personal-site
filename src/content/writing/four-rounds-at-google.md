@@ -1,5 +1,5 @@
 ---
-title: Four rounds at Google, and no team
+title: "Cleared Google's hiring committee, and still no team"
 description: A cold application to Google's Software Engineer II (L3) new grad role. An online assessment, four rounds, two of them onsite in New York, and a pass at hiring committee in June. Then five months in team match, no team, and results that stay valid for eighteen months.
 date: 2026-12-21
 tag: interviews
@@ -84,6 +84,6 @@ I have sat seven other full-time loops, and none of them ended in an offer. This
 The packet still says hire. It needs someone to read it.
 
 <figure class="poster">
-<blockquote><p>Fall seven times, stand up eight.</p></blockquote>
-<figcaption>Japanese proverb, <span lang="ja">七転び八起き</span> (<em>nana korobi ya oki</em>).</figcaption>
+<img src="/images/rejection-better-destination.webp" alt="Text on a pale paper background reading: Every rejection in life will lead you to a better destination." width="480" height="640" loading="lazy" style="max-width:250px" />
+<figcaption>Image from MotiveMinds on Facebook.</figcaption>
 </figure>
