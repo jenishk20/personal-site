@@ -30,7 +30,7 @@ export const STAGE_LABELS: Record<Stage, string> = {
     offer: 'Offer',
 };
 
-export type Outcome = 'offer' | 'rejected' | 'withdrew' | 'no-response';
+export type Outcome = 'offer' | 'rejected' | 'withdrew' | 'no-response' | 'no-match';
 
 /** How the loop started. The single most useful field for other candidates. */
 export type Source = 'referral' | 'cold-apply' | 'recruiter' | 'career-fair';
@@ -68,6 +68,22 @@ export interface Interview {
 }
 
 export const interviews: Interview[] = [
+    {
+        company: 'Google',
+        role: 'Software Engineer II (L3), New Grad 2026',
+        type: 'full-time',
+        when: '2026-05',
+        source: 'cold-apply',
+        // Passed hiring committee in June 2026, then five months in team match
+        // with no team. The interview results stay valid for 18 months.
+        reached: 'team-match',
+        rounds: 4,
+        outcome: 'no-match',
+        writeup: 'four-rounds-at-google',
+        takeaway:
+            'Passed all four rounds and hiring committee, then five months in team match and no team. The results stay valid for 18 months.',
+    },
+
     {
         company: 'AWS',
         role: 'SDE1',
